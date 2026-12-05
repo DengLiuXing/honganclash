@@ -5,13 +5,13 @@
 
 本仓库是 **FlClash 源码 + 红岸支持补丁**：可以直接 `flutter run -d linux` 起界面，然后像上游一样用订阅、节点、规则、TUN、系统代理。
 
-- 上游：<https://github.com/chen08209/FlClash>（`main` 分支，v0.9.4 快照 `afe7136`，2026-11-20）
-- 本仓库相对上游的全部代码改动：**10 个文件，+1074 行，-32 行**（含测试；其中 793 行是两个新增文件）
+- 上游：<https://github.com/chen08209/FlClash>（`main` 分支，v0.9.5 快照 `deba70d8`，2026-11-26）
+- 本仓库相对上游的全部代码改动：**11 个文件，+1824 行，-32 行**（含测试；其中 1673 行是四个新增文件）
 - 许可：**GPL-3.0**（继承上游，`LICENSE` 原文未改）
 
 ## 版本规则
 
-- 上游 `X.Y.Z` → 本仓库 `X.Y.Z-honganBeta.0.0.N`（例如上游 `0.9.4` → `0.9.4-honganBeta.0.0.2`）。
+- 上游 `X.Y.Z` → 本仓库 `X.Y.Z-honganBeta.0.0.N`（例如上游 `0.9.5` → `0.9.5-honganBeta.0.0.2`）。
   N 从 `2` 起，每次预发布只把末位加一（`.0.0.3`、`.0.0.4`…）。
 - `.upstream-version` 记录当前上游版本；`pubspec.yaml` 的 build number 保持 `YYYYMMDDNN`，
   beta 计数只出现在 tag 上，不写进 pubspec。
@@ -30,6 +30,7 @@
 | 文件 | 类型 | 说明 |
 | --- | --- | --- |
 | `lib/common/hongan.dart` | **新增** | 面板 API（`login()` / `subscription()` / `servers()`）、`buildHonganConfig()`、账号模型与持久化 `honganAccounts`、`createHonganProfile()` / `refreshHonganProfile()` |
+| `lib/common/hongan_rules.g.dart` | **新增** | 内嵌的 516 条红岸规则 `honganRules` 与指纹 `honganRulesVersion`，由 `tools/hongan/gen_rules_dart.py` 生成，不要手改 |
 | `lib/views/profiles/hongan.dart` | **新增** | 「红岸账号导入」弹窗：邮箱/密码、加载态、错误提示 |
 | `lib/providers/actions/profiles.dart` | 修改 | 刷新路由与三个动作（`addHonganProfile` / `_syncHonganProfile` / `_finishProfileUpdate`），面板与写入逻辑都在上面那个新文件里 |
 | `lib/views/profiles/add.dart` | 修改 | 订阅页新增入口项 |
@@ -40,6 +41,10 @@
 | `test/common/hongan_test.dart` | **新增** | 节点解析 / 配置生成 / 凭据序列化测试 |
 | `test/widgets/profile_focus_test.dart` | 修改 | 红岸 profile 的流量显示测试 |
 
+生成的配置内嵌 `hongan_rules.g.dart` 的 516 条规则，并额外挂一个公共广告规则集（`rule-providers` +
+`RULE-SET`）：主源是 MetaCubeX `category-ads-all`，失败退到 ACL4SSR `BanAD`，两个都拉不到就只少了这一层
+拦截，节点与内嵌规则照旧。规则源探测与降级提示文案都在 `hongan.dart` 里，视图层只负责弹窗。
+
 `lib/common/preferences.dart` 与上游逐字一致：账号表由 `honganAccounts` 自己读写 `SharedPreferences`。
 红岸联动是 fork 专属能力，不向上游 `chen08209/FlClash` 提交，也不作为向新上游移植的素材。
 
@@ -48,10 +53,11 @@
 | 文件 | 类型 | 说明 |
 | --- | --- | --- |
 | `README.md` | **新增** | 本文件 |
-| `README_UPSTREAM.md` | 改名 | 上游 FlClash 的原始 README（内容一字未改，仅改名，避免与本文件冲突） |
+| `README_UPSTREAM.md` | 改名 | 改名时的上游 FlClash README 存档（内容一字未改）；上游后续的 README 改动不再同步进来 |
 | `HONGAN_ARCHITECTURE.md` | **新增** | 逆向分析：红岸 Windows 客户端到底是怎么拿到 Clash 配置的（组件、链路、内核 RPC、加密与内存取证、复现方法） |
 | `HONGAN_BUILD_LINUX.md` | **新增** | Linux 构建 / 子模块坑 / 使用 / 排错 |
 | `tools/hongan_fetch.py` | **新增** | 纯 Python 标准库脚本：`/user/server/fetch` 明文节点表 / 免密读客户端凭据 / **uuid+模板** 兜底，`--discover`/`--verify` 用 mihomo 实测 |
+| `tools/hongan/` | **新增** | 规则表维护：从客户端 UI 导出 516 条规则（`export_rules_uia.ps1`）、生成 Dart 常量（`gen_rules_dart.py`）、原始规则表与说明 |
 | `.gitignore` | 修改 | 追加一栏：**不要把抓下来的节点/订阅文件提交上来**（里面有你的账号凭据） |
 | `.gitmodules` | 修改 | 子模块 `core/Clash.Meta` 的 URL 由 SSH 改成 HTTPS（否则没配 GitHub key 的 Linux 机器拉不动） |
 
@@ -78,7 +84,7 @@ GET  /api/v1/user/getSubscribe          （Authorization = 裸 JWT）
 GET  /api/v1/user/info                  （quota / uuid 的兜底）
 GET  /api/v1/user/server/fetch          （Authorization = 裸 JWT）
         → [ { name, host, port, server_name, insecure, is_online, type: anytls }, ... ]
-本地 buildHonganConfig() → mihomo YAML（proxies + groups + rules + dns）
+本地 buildHonganConfig() → mihomo YAML（proxies + groups + rule-providers + rules + dns）
         → 保存为 file profile，并把 u/d/transfer_enable 写进 SubscriptionInfo
 ```
 
@@ -128,6 +134,19 @@ dart tool/package.dart linux
 
 > 更新检查已指向本仓库的 release；`-honganBeta` 发布标记为 prerelease，稳定通道不会自动提示，
 > 需要手动从 release 页下载。
+
+### 各平台注意事项
+
+- **macOS 首次启动**：应用未做公证，系统会拒绝打开。拖进「应用程序」后执行
+  `xattr -dr com.apple.quarantine /Applications/FlClash*.app`，或者在「系统设置 → 隐私与安全性」里选「仍要打开」。
+  之后的更新由应用内安装。
+- **Linux 托盘图标**：托盘项是 StatusNotifierItem。KDE Plasma、XFCE 和多数面板直接显示；GNOME 需要
+  AppIndicator and KStatusNotifierItem Support 扩展。
+- **无人值守的桌面**：FlClash 只有在免责声明被接受后才启动内核。容器这类没人能点的地方，在应用环境里设
+  `FLCLASH_ACCEPT_DISCLAIMER=1`，首次启动即视为已接受。
+- **Android 自动化**：Tasker、MacroDroid 之类可以通过启动 activity 开关代理，动作为
+  `com.follow.clash.action.START`、`STOP`、`TOGGLE`；在电脑上同样可以用
+  `adb shell am start -a com.follow.clash.action.TOGGLE`。
 
 ### 用法
 
