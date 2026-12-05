@@ -222,17 +222,25 @@ class ProfilesAction extends _$ProfilesAction {
         : null;
     try {
       ref.read(profilesProvider.notifier).put(profile);
-      final saved = await refreshHonganProfile(
+      final result = await refreshHonganProfile(
         profile,
         validate: (path, key) => _core.validateProfile(path, key),
       );
-      await _finishProfileUpdate(profile, saved);
+      await _finishProfileUpdate(profile, result.profile);
+      _notifyHonganRule(result.notice);
     } finally {
       if (operation != null) {
         ref
             .read(updatingKeysProvider.notifier)
             .stop(profile.updatingKey, operation);
       }
+    }
+  }
+
+  /// 规则源降级时说一声：配置本身仍然可用，只是少了一层拦截。
+  void _notifyHonganRule(String? notice) {
+    if (notice != null) {
+      unawaited(dialogs.showAlert(message: TextSpan(text: notice)));
     }
   }
 
@@ -261,7 +269,7 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> addHonganProfile(HonganImport import) async {
     _showProfiles();
     final profiles = ref.read(profilesProvider);
-    final profile = await globalState.loadingRun(
+    final result = await globalState.loadingRun(
       tag: LoadingTag.profiles,
       () => createHonganProfile(
         import,
@@ -270,15 +278,17 @@ class ProfilesAction extends _$ProfilesAction {
       ),
       title: currentAppLocalizations.addProfile,
     );
-    if (profile == null) {
+    if (result == null) {
       return;
     }
+    final profile = result.profile;
     final existing = ref.read(profilesProvider).getProfile(profile.id);
     if (existing == null) {
       putProfile(profile);
     } else {
       await _finishProfileUpdate(existing, profile);
     }
+    _notifyHonganRule(result.notice);
   }
 
   int addCustomProfile(String label) {

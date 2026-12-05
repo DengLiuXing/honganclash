@@ -8,6 +8,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'hongan_rules.g.dart';
+
 /// HongAn (红岸) panel endpoints.
 ///
 /// The panel hands the desktop client its own `subscribe_url`, a plain
@@ -24,6 +26,96 @@ const honganNodeHost = 'hn.hngggg.top';
 const honganNodeSni = 'down.xlkooiss.com';
 
 const honganInfoPort = 27609;
+
+/// 默认附加规则：公共广告/统计拦截表，客户端不存储规则本体。
+///
+/// 第一优先是 MetaCubeX 的 `category-ads-all`（与 FlClash 内置的 GEOSITE 数据同源、
+/// 每日更新）；它拉不到时退到 ACL4SSR 的 BanAD（classical 格式）；两者都失败就
+/// 不挂 provider —— 配置里 516 条红岸规则照旧生效，只是少了这层补充拦截。
+enum HonganAdRuleBehavior { domain, classical }
+
+class HonganAdRuleSource {
+  final String label;
+  final String url;
+  final HonganAdRuleBehavior behavior;
+
+  const HonganAdRuleSource(this.label, this.url, this.behavior);
+}
+
+const honganAdRuleSources = <HonganAdRuleSource>[
+  HonganAdRuleSource(
+    'MetaCubeX category-ads-all',
+    'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.yaml',
+    HonganAdRuleBehavior.domain,
+  ),
+  HonganAdRuleSource(
+    'ACL4SSR BanAD',
+    'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list',
+    HonganAdRuleBehavior.classical,
+  ),
+];
+
+/// 规则源解析结果：`source` 为 null 表示全部不可用；`fellBack` 表示默认源失败、
+/// 用的是备份。
+typedef HonganAdRuleResolution = ({HonganAdRuleSource? source, bool fellBack});
+
+const honganAdRuleProviderName = 'hongan-ban-ad';
+
+const honganAdRuleMinBytes = 1024;
+
+/// 并发探测 [honganAdRuleSources]，返回优先级最高的可用源。
+///
+/// 串行时两个源都拉不到要等满两轮 [timeout]（导入/刷新白等 16 秒），并发后只等一轮。
+Future<HonganAdRuleResolution> resolveHonganAdRuleSource({
+  Duration timeout = const Duration(seconds: 8),
+}) async {
+  final reachable = await Future.wait(
+    honganAdRuleSources.map((source) => _reachable(source.url, timeout)),
+  );
+  final index = reachable.indexOf(true);
+  if (index < 0) {
+    return (source: null, fellBack: false);
+  }
+  return (source: honganAdRuleSources[index], fellBack: index > 0);
+}
+
+/// 规则源降级时给用户的一句话；主源可用时返回 null。
+String? honganRuleNotice(HonganAdRuleResolution resolution) {
+  final source = resolution.source;
+  if (source == null) {
+    return '公共广告规则源暂时都拉不到，本次配置未附加规则集'
+        '（红岸 ${honganRules.length} 条规则仍生效）。';
+  }
+  if (resolution.fellBack) {
+    return '默认广告规则源不可用，已自动改用备份：${source.label}。';
+  }
+  return null;
+}
+
+Future<bool> _reachable(String url, Duration timeout) async {
+  final client = HttpClient()..connectionTimeout = timeout;
+  try {
+    final request = await client.getUrl(Uri.parse(url)).timeout(timeout);
+    request.headers.set(HttpHeaders.userAgentHeader, honganUserAgent);
+    final response = await request.close().timeout(timeout);
+    if (response.statusCode != HttpStatus.ok) {
+      await response.drain<void>().timeout(timeout);
+      return false;
+    }
+    var bytes = 0;
+    await for (final chunk in response.timeout(timeout)) {
+      bytes += chunk.length;
+      if (bytes >= honganAdRuleMinBytes) {
+        break;
+      }
+    }
+    return bytes >= honganAdRuleMinBytes;
+  } catch (_) {
+    return false;
+  } finally {
+    client.close(force: true);
+  }
+}
 
 /// Panel calls go direct. `HttpOverrides.global` sends every other request
 /// through the running Core, and a Core whose profile is dead answers 502 —
@@ -314,9 +406,17 @@ class HonganServer {
   }
 }
 
+/// Builds the profile the panel cannot give us directly.
+///
+/// The subscription body is a private encrypted blob and every other client is
+/// rejected by the panel's User-Agent allowlist, so nodes come from
+/// `/user/server/fetch` and the rules come from [honganRules] — the 516 entries
+/// the desktop client itself ships in its subscription config. Dropping them
+/// leaves only `MATCH`, which is what made imported profiles behave badly.
 String buildHonganConfig({
   required List<HonganServer> servers,
   required String uuid,
+  HonganAdRuleSource? adRuleSource,
 }) {
   final names = <String>[];
   final usedNames = <String>{};
@@ -422,6 +522,7 @@ String buildHonganConfig({
     ..writeln('      - 手动选择')
     ..writeln('      - DIRECT')
     ..writeln()
+    ..write(_ruleProviderBlock(adRuleSource))
     ..writeln('rules:')
     ..writeln('  - DOMAIN-SUFFIX,local,DIRECT')
     ..writeln('  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve')
@@ -429,10 +530,34 @@ String buildHonganConfig({
     ..writeln('  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve')
     ..writeln('  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve')
     ..writeln('  - IP-CIDR6,fc00::/7,DIRECT,no-resolve')
-    ..writeln('  - GEOSITE,cn,DIRECT')
-    ..writeln('  - GEOIP,CN,DIRECT')
-    ..writeln('  - MATCH,漏网之鱼');
+    ..writeln('  - IP-CIDR6,fe80::/10,DIRECT,no-resolve')
+    ..write(
+      adRuleSource == null
+          ? ''
+          : '  - RULE-SET,$honganAdRuleProviderName,REJECT\n',
+    )
+    ..write(honganRules.map((rule) => '  - $rule\n').join());
   return buffer.toString();
+}
+
+/// 规则源不可用时整段省略：没有 provider 也就不能有 `RULE-SET` 引用。
+String _ruleProviderBlock(HonganAdRuleSource? source) {
+  if (source == null) {
+    return '';
+  }
+  final behavior = switch (source.behavior) {
+    HonganAdRuleBehavior.domain => 'domain',
+    HonganAdRuleBehavior.classical => 'classical',
+  };
+  return 'rule-providers:\n'
+      '  $honganAdRuleProviderName:\n'
+      '    type: http\n'
+      '    behavior: $behavior\n'
+      '    format: yaml\n'
+      '    interval: 86400\n'
+      '    url: ${jsonEncode(source.url)}\n'
+      '    path: ./ruleset/$honganAdRuleProviderName.yaml\n'
+      '\n';
 }
 
 Map<String, Object?> _dataOf(Map<String, Object?> body) {
@@ -595,6 +720,7 @@ Future<Profile> saveHonganProfile(
   required HonganSubscription subscription,
   required List<HonganServer> servers,
   required ValidateConfig validate,
+  HonganAdRuleSource? adRuleSource,
 }) {
   if (uuid.isEmpty) {
     throw const HonganApiException('面板未返回账号 uuid');
@@ -611,7 +737,13 @@ Future<Profile> saveHonganProfile(
       )
       .saveFile(
         Uint8List.fromList(
-          utf8.encode(buildHonganConfig(servers: servers, uuid: uuid)),
+          utf8.encode(
+            buildHonganConfig(
+              servers: servers,
+              uuid: uuid,
+              adRuleSource: adRuleSource,
+            ),
+          ),
         ),
         validate: validate,
       );
@@ -619,7 +751,10 @@ Future<Profile> saveHonganProfile(
 
 /// Writes the profile [import] describes, refreshing [existing] instead of
 /// adding a second one, and remembers the credentials a refresh needs.
-Future<Profile> createHonganProfile(
+///
+/// Returns the saved profile together with a one-line notice when the ad-rule
+/// source degraded, so the view layer only has to show it.
+Future<({Profile profile, String? notice})> createHonganProfile(
   HonganImport import, {
   Profile? existing,
   required ValidateConfig validate,
@@ -632,6 +767,7 @@ Future<Profile> createHonganProfile(
   if (servers.isEmpty) {
     throw const HonganApiException('面板没有在线节点');
   }
+  final ruleSource = await resolveHonganAdRuleSource();
   final saved = await saveHonganProfile(
     (existing ?? Profile.normal(label: honganProfileLabel)).copyWith(
       autoUpdate: false,
@@ -640,6 +776,7 @@ Future<Profile> createHonganProfile(
     subscription: subscription,
     servers: servers,
     validate: validate,
+    adRuleSource: ruleSource.source,
   );
   await honganAccounts.save(
     saved.id,
@@ -650,11 +787,11 @@ Future<Profile> createHonganProfile(
       uuid: subscription.uuid ?? '',
     ),
   );
-  return saved;
+  return (profile: saved, notice: honganRuleNotice(ruleSource));
 }
 
 /// Rebuilds [profile] from the panel with the credentials it kept.
-Future<Profile> refreshHonganProfile(
+Future<({Profile profile, String? notice})> refreshHonganProfile(
   Profile profile, {
   required ValidateConfig validate,
 }) async {
@@ -673,11 +810,14 @@ Future<Profile> refreshHonganProfile(
   if (servers.isEmpty) {
     throw const HonganApiException('面板没有在线节点');
   }
-  return saveHonganProfile(
+  final ruleSource = await resolveHonganAdRuleSource();
+  final saved = await saveHonganProfile(
     profile,
     uuid: subscription.uuid ?? account.uuid,
     subscription: subscription,
     servers: servers,
     validate: validate,
+    adRuleSource: ruleSource.source,
   );
+  return (profile: saved, notice: honganRuleNotice(ruleSource));
 }

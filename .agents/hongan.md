@@ -8,8 +8,11 @@
 | 文件 | 内容 |
 |---|---|
 | `lib/common/hongan.dart` | 面板 API（登录、订阅、节点表）、账号模型、Clash 配置生成、账号持久化 `honganAccounts`、`createHonganProfile` / `refreshHonganProfile` |
+| `lib/common/hongan_rules.g.dart` | 内嵌的 516 条红岸规则，手工生成物，由 `tools/hongan/` 产出 |
 | `lib/views/profiles/hongan.dart` | 账号导入对话框 |
 | `test/common/hongan_test.dart` | 节点解析与配置生成的测试 |
+| `tools/hongan/` | 规则导出脚本、生成脚本、原始规则表 `rules_516.txt`、维护说明 |
+| `tools/hongan_fetch.py` | 独立的面板取配置脚本（三级兜底），不属于应用运行时 |
 
 ## 允许改的上游文件
 
@@ -18,7 +21,7 @@
 | `lib/bootstrap.dart` | 启动时 `await honganAccounts.load();` |
 | `lib/common/common.dart` | `export 'hongan.dart';` |
 | `lib/common/constant.dart` | `repository` 指向本仓库（应用内更新检查） |
-| `lib/providers/actions/profiles.dart` | `updateProfile` 把红岸 profile 路由到 `_syncHonganProfile`；`deleteProfile` 清账号；`addHonganProfile`、`_syncHonganProfile`、`_finishProfileUpdate` |
+| `lib/providers/actions/profiles.dart` | `updateProfile` 把红岸 profile 路由到 `_syncHonganProfile`；`deleteProfile` 清账号；`addHonganProfile`、`_syncHonganProfile`、`_finishProfileUpdate`、`_notifyHonganRule` |
 | `lib/views/profiles/add.dart` | 菜单项与 `_toHongan` |
 | `lib/views/profiles/profiles.dart` | 三处判断：放行红岸 profile 刷新、显示用量、显示刷新菜单项 |
 | `test/widgets/profile_focus_test.dart` | 用量显示用例 |
@@ -31,6 +34,8 @@
   `lib/common/preferences.dart` 必须与上游逐字一致。
 - 不要裁 `build.yaml` 的发布矩阵。`test/tool/release_contract_test.dart` 把它当发布契约，站点脚本、release notes
   模板和应用内更新器都按它核对文件名；要动先读那个测试。
+- 不要手改 `lib/common/hongan_rules.g.dart`。它由 `python tools/hongan/gen_rules_dart.py` 从
+  `tools/hongan/rules_516.txt` 生成，改规则要重跑导出与生成两步，见 `tools/hongan/README.md`。
 - 不要把红岸代码、密钥或面板地址提交到官方 `chen08209/FlClash`。
 
 ## 版本与发布
