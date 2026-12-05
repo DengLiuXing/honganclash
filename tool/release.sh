@@ -108,10 +108,12 @@ current="$(pubspec_version)"
 [[ -n "$current" ]] || die "could not read the version from pubspec.yaml"
 
 bumped=0
-upstream="$(tr -d '[:space:]' <"$root/.upstream-version")"
 version="${want_version:-$current}"
-[[ "$version" == "$upstream" ]] ||
-  die "app version $version must equal .upstream-version ($upstream); tool/check_fork_version.sh would reject the tag"
+if [[ -r "$root/.upstream-version" ]]; then
+  upstream="$(tr -d '[:space:]' <"$root/.upstream-version")"
+  [[ "$version" == "$upstream" ]] ||
+    die "app version $version must equal .upstream-version ($upstream); tool/check_fork_version.sh would reject the tag"
+fi
 
 base="v$version-honganBeta"
 if [[ "$mode" != "stable" ]]; then
@@ -165,7 +167,6 @@ if ((bumped)); then
   sed -i.bak "s/^version: [0-9]*\.[0-9]*\.[0-9]*/version: $version/" pubspec.yaml
   rm -f pubspec.yaml.bak
 fi
-tool/bump_version.sh minor
 
 echo "--- release notes for $tag ---"
 if build_error="$(dart run tool/changelog.dart build --unreleased 2>&1 >/dev/null)"; then
@@ -183,6 +184,9 @@ if ((dry_run)); then
   echo "dry run: nothing was changed."
   exit 0
 fi
+
+# A dry run leaves the tree untouched, so the build number only moves here.
+tool/bump_version.sh minor
 
 if ((assume_yes == 0)); then
   if [[ ! -r /dev/tty ]]; then
