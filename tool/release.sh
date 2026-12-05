@@ -117,15 +117,18 @@ fi
 
 base="v$version-honganBeta"
 if [[ "$mode" != "stable" ]]; then
-  # The beta counter is three-part and only its last number moves, so the first
-  # prerelease of a series is .0.0.2 and the ones after it .0.0.3, .0.0.4, ...
-  last="$(git tag --list "$base.0.0.*" |
-    sed -n "s/^$base\.0\.0\.\([0-9]*\)\(+[0-9]*\)\{0,1\}$/\1/p" | sort -n | tail -1)"
+  # The last number counts fork patches across every upstream snapshot
+  # (.0.0.2, .0.0.3, .0.0.4, .0.0.5, ...), so a new X.Y.Z never reuses a number.
+  last="$(git tag --list 'v*-honganBeta.0.0.*' |
+    sed -n 's/^v[0-9]*\.[0-9]*\.[0-9]*-honganBeta\.0\.0\.\([0-9]*\)\(+[0-9]*\)\{0,1\}$/\1/p' |
+    sort -n | tail -1)"
   if ((rebuild)); then
-    [[ -n "$last" ]] || die "no $base.0.0.N to rebuild; run without --rebuild first"
-    builds="$(git tag --list "$base.0.0.$last+*" |
-      sed -n "s/^$base\.0\.0\.$last+\([0-9]*\)$/\1/p" | sort -n | tail -1)"
-    tag="$base.0.0.$last+$(((${builds:-0}) + 1))"
+    current="$(git tag --list "$base.0.0.*" |
+      sed -n "s/^$base\.0\.0\.\([0-9]*\)\(+[0-9]*\)\{0,1\}$/\1/p" | sort -n | tail -1)"
+    [[ -n "$current" ]] || die "no $base.0.0.N to rebuild; run without --rebuild first"
+    builds="$(git tag --list "$base.0.0.$current+*" |
+      sed -n "s/^$base\.0\.0\.$current+\([0-9]*\)$/\1/p" | sort -n | tail -1)"
+    tag="$base.0.0.$current+$(((${builds:-0}) + 1))"
   else
     tag="$base.0.0.$(((${last:-1}) + 1))"
   fi

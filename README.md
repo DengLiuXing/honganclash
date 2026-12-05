@@ -12,8 +12,9 @@
 
 ## 版本规则
 
-- 上游 `X.Y.Z` → 本仓库 `X.Y.Z-honganBeta.0.0.N`（例如上游 `0.9.5` → `0.9.5-honganBeta.0.0.2`）。
-  N 从 `2` 起，每次预发布只把末位加一（`.0.0.3`、`.0.0.4`…）。
+- 上游 `X.Y.Z` → 本仓库 `X.Y.Z-honganBeta.0.0.N`（例如上游 `0.9.5` → `0.9.5-honganBeta.0.0.5`）。
+  末位 N 是**跨上游版本连续的补丁号**，从 `2` 起（`.0.0.2`、`.0.0.3`、`.0.0.4`、`.0.0.5`…），
+  换上游快照不重置，避免同一个号发布两次。
 - `.upstream-version` 记录当前上游版本；`pubspec.yaml` 的 build number 保持 `YYYYMMDDNN`，
   beta 计数只出现在 tag 上，不写进 pubspec。
 - `tool/release.sh pre --push` 发布 `vX.Y.Z-honganBeta.0.0.N`；`tool/fork_version.sh` 只负责把
