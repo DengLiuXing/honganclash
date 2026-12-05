@@ -71,7 +71,7 @@ rule-providers:
   hongan-ban-ad:
     type: http
     behavior: classical
-    format: yaml
+    format: text
     interval: 86400
     url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list"
     path: ./ruleset/hongan-ban-ad.yaml

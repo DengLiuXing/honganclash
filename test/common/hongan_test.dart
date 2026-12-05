@@ -131,6 +131,26 @@ void main() {
     expect(config, contains('DOMAIN-KEYWORD,admarvel,REJECT'));
   });
 
+  test('a one-rule-per-line list keeps the format mihomo needs', () {
+    final config = buildHonganConfig(
+      servers: const [
+        HonganServer(
+          name: '香港1',
+          host: 'hn.hngggg.top',
+          port: 27611,
+          serverName: 'down.xlkooiss.com',
+          insecure: false,
+        ),
+      ],
+      uuid: 'uuid-1',
+      adRuleSource: honganAdRuleSources.last,
+    );
+
+    expect(config, contains('behavior: classical'));
+    expect(config, contains('format: text'));
+    expect(config, isNot(contains('format: yaml')));
+  });
+
   test('the embedded rule snapshot matches honganRulesVersion', () {
     // 兜底是 516 条里的最后一条；丢了它，未命中流量就没有落点。
     expect(honganRules.last, 'MATCH,红岸云');

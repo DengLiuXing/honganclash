@@ -39,7 +39,15 @@ class HonganAdRuleSource {
   final String url;
   final HonganAdRuleBehavior behavior;
 
-  const HonganAdRuleSource(this.label, this.url, this.behavior);
+  /// mihomo reads `yaml` for a `payload:` list and `text` for one rule per line.
+  final String format;
+
+  const HonganAdRuleSource(
+    this.label,
+    this.url,
+    this.behavior, {
+    this.format = 'yaml',
+  });
 }
 
 const honganAdRuleSources = <HonganAdRuleSource>[
@@ -52,6 +60,7 @@ const honganAdRuleSources = <HonganAdRuleSource>[
     'ACL4SSR BanAD',
     'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list',
     HonganAdRuleBehavior.classical,
+    format: 'text',
   ),
 ];
 
@@ -94,6 +103,7 @@ String? honganRuleNotice(HonganAdRuleResolution resolution) {
 
 Future<bool> _reachable(String url, Duration timeout) async {
   final client = HttpClient()..connectionTimeout = timeout;
+  final deadline = DateTime.now().add(timeout);
   try {
     final request = await client.getUrl(Uri.parse(url)).timeout(timeout);
     request.headers.set(HttpHeaders.userAgentHeader, honganUserAgent);
@@ -106,6 +116,10 @@ Future<bool> _reachable(String url, Duration timeout) async {
     await for (final chunk in response.timeout(timeout)) {
       bytes += chunk.length;
       if (bytes >= honganAdRuleMinBytes) {
+        break;
+      }
+      // 流上的 timeout 只管相邻两段之间的间隔，一个慢吞吞吐字节的源能拖住导入。
+      if (DateTime.now().isAfter(deadline)) {
         break;
       }
     }
@@ -553,7 +567,7 @@ String _ruleProviderBlock(HonganAdRuleSource? source) {
       '  $honganAdRuleProviderName:\n'
       '    type: http\n'
       '    behavior: $behavior\n'
-      '    format: yaml\n'
+      '    format: ${source.format}\n'
       '    interval: 86400\n'
       '    url: ${jsonEncode(source.url)}\n'
       '    path: ./ruleset/$honganAdRuleProviderName.yaml\n'
