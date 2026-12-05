@@ -1,0 +1,84 @@
+name: hongan
+
+# fork: a fast signal for the HongAn patch alone. Upstream's build.yaml still
+# runs the full matrix and stays the gate before a tag; this one answers "did my
+# HongAn change break anything" in a few minutes, over the files it owns.
+on:
+  push:
+    paths: &paths
+      - lib/common/hongan.dart
+      - lib/common/hongan_rules.g.dart
+      - lib/views/profiles/hongan.dart
+      - lib/views/profiles/profiles.dart
+      - lib/views/profiles/add.dart
+      - lib/providers/actions/profiles.dart
+      - lib/bootstrap.dart
+      - lib/common/common.dart
+      - lib/common/constant.dart
+      - test/common/hongan_test.dart
+      - test/widgets/profile_focus_test.dart
+      - tools/hongan/**
+      - .github/workflows/hongan.yaml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: hongan-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep this equal to build.yaml's FLUTTER_VERSION: test/tool/flutter_pin_test.dart
+  # only pins the one in build.yaml, so a drift here would go unnoticed.
+  FLUTTER_VERSION: '3.50.1'
+
+jobs:
+  hongan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      # The Go core and the Rust helper are not needed to run these tests, and
+      # building them is the slowest part of a cold run.
+      - name: Skip the native build hooks
+        run: |
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = false' pubspec.yaml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check format
+        run: |
+          dart format --output=none --set-exit-if-changed \
+            lib/common/hongan.dart \
+            lib/common/hongan_rules.g.dart \
+            lib/views/profiles/hongan.dart \
+            lib/views/profiles/profiles.dart \
+            lib/views/profiles/add.dart \
+            lib/providers/actions/profiles.dart \
+            test/common/hongan_test.dart \
+            test/widgets/profile_focus_test.dart
+
+      - name: Analyze
+        run: |
+          flutter analyze --no-fatal-infos \
+            lib/common/hongan.dart \
+            lib/common/hongan_rules.g.dart \
+            lib/views/profiles/hongan.dart \
+            lib/views/profiles/profiles.dart \
+            lib/views/profiles/add.dart \
+            lib/providers/actions/profiles.dart \
+            test/common/hongan_test.dart
+
+      - name: Run the HongAn tests
+        run: flutter test test/common/hongan_test.dart test/widgets/profile_focus_test.dart

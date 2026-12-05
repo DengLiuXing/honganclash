@@ -45,3 +45,14 @@
 - `.upstream-version` 记录当前上游版本，`pubspec.yaml` 的 app version 必须与它一致（`tool/fork_version.sh` 对齐）。
 - tag 形如 `vX.Y.Z-honganBeta`、`vX.Y.Z-honganBeta.0.0.N[+M]`，CI 用 `tool/check_fork_version.sh` 校验。
 - CI 相对上游的差异都带 `# fork:` 注释，`grep -rn "# fork:" .github/workflows/` 可全部列出；同步上游时只需解决这些点。
+
+## 跟进上游
+
+- 合并后按 CI 的同款命令验收，别只跑红岸测试：`dart format --output=none --set-exit-if-changed lib test tool plugins`、
+  `flutter analyze --no-fatal-infos`、`dart run tool/test.dart`。带 `@TestOn('!windows')` 的文件（如
+  `test/tool/release_script_test.dart`）在 Windows 上会被静默跳过，动到它们时用 Git Bash 复现一遍。
+- `.github/workflows/hongan.yaml` 是红岸专用的快速信号（format + analyze + `hongan_test` / `profile_focus_test`），
+  只在上面那批文件变动时触发；它不碰上游的 `build.yaml`，所以上游改 CI 不会和它冲突。
+- 上游有 3 个测试把 `build.yaml` 当契约：`test/tool/publish_test.dart`（upload 的步骤与顺序）、
+  `test/tool/release_contract_test.dart`（构建矩阵）、`test/tool/flutter_pin_test.dart`（FLUTTER_VERSION）。
+  改那个文件之前先读它们。
