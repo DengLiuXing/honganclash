@@ -105,7 +105,7 @@ GET  /api/v1/user/server/fetch          （Authorization = 裸 JWT）
 完整版（依赖、排错、验证）见 **[HONGAN_BUILD_LINUX.md](HONGAN_BUILD_LINUX.md)**，这里只给最短路径：
 
 ```bash
-# 1) 依赖：Flutter 3.47.x（上游 CI 钉 3.47.6）、Go、Rust/cargo，以及 Linux 桌面依赖
+# 1) 依赖：Flutter 3.50.1（上游 CI 钉的版本）、Go、Rust/cargo，以及 Linux 桌面依赖
 #    sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
 
 # 2) 克隆（含子模块；本仓库已把子模块 URL 改成 HTTPS）
@@ -156,7 +156,7 @@ file profile 不会自动更新；重新登录一次即可刷新节点与用量�
 
 ## 5. 已知限制
 
-1. **上游快照是 v0.9.4（`afe7136`）**：本仓库的代码改动已重放到该快照上；
+1. **上游快照是 v0.9.5（`deba70d8`）**：本仓库的代码改动已重放到该快照上；
    `flutter pub get`、`flutter analyze --no-fatal-infos` 和红岸相关 `flutter test` 已通过。
 2. **订阅接口不是 YAML 源**：它只认官方 UA 且返回加密数据；节点明文来自 `/user/server/fetch`。
    如果这个接口也不可达，导入会报错；兜底是导入一份已有的完整 YAML，或使用 `tools/hongan_fetch.py`
