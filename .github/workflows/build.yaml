@@ -693,8 +693,15 @@ jobs:
           commit-message: Update from ${{ github.ref_name }}
           target-directory: /tmp/
 
-      # fork: there is no Telegram channel here, and upstream's bot only posts to
-      # its own, so the release page is the announcement.
+      # fork: there is no Telegram channel here, so this stays off unless the
+      # repository sets the TELEGRAM_ENABLED variable; upstream's contract test
+      # still expects the step in this position.
+      - name: Post to Telegram
+        if: ${{ vars.TELEGRAM_ENABLED == 'true' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: dart tool/publish.dart telegram "$TAG"
 
       # Runs last, so a failed cleanup holds back no package.
       - name: Delete superseded prereleases
