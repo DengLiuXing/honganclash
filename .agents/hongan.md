@@ -36,6 +36,8 @@
   模板和应用内更新器都按它核对文件名；要动先读那个测试。
 - 不要手改 `lib/common/hongan_rules.g.dart`。它由 `python tools/hongan/gen_rules_dart.py` 从
   `tools/hongan/rules_516.txt` 生成，改规则要重跑导出与生成两步，见 `tools/hongan/README.md`。
+- 不要从 `upload` job 删掉 `Post to Telegram`。上游 `test/tool/publish_test.dart` 断言它在 `Release`、
+  Homebrew 与 fdroid 之后；fork 用 `vars.TELEGRAM_ENABLED` 让它默认 skipped，不配置变量就不发。
 - 不要把红岸代码、密钥或面板地址提交到官方 `chen08209/FlClash`。
 
 ## 版本与发布

@@ -1,9 +1,9 @@
 # 红岸加速器「进阶配置 → 附加规则」规则导出器（UI 语义树 + 滚轮）
 # 用法：打开 App 到「附加规则」页并把列表滚到最顶部，然后：
-#   pwsh -File .\export_rules_uia.ps1 -OutFile .\rules_516_hongan.txt
+#   pwsh -File .\export_rules_uia.ps1 -OutFile .\rules_516.txt
 # 说明：Flutter 将每条规则暴露为 UIA Text 元素，值为完整规则行；逐屏滚动即可完整抓取。
 param(
-  [string]$OutFile = ".\rules_516_hongan.txt",
+  [string]$OutFile = ".\rules_516.txt",
   [string]$WindowName = "红岸加速器",
   [int]$Notches = 2,
   [int]$MaxIter = 500,

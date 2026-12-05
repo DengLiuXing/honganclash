@@ -11,7 +11,7 @@ FlClash 的构建会自己编译 Go 内核与 Rust Helper，所以除了 Flutter
 
 | 组件 | 要求 | 用途 |
 | --- | --- | --- |
-| Flutter | **3.47.x**（上游 CI 钉 `3.47.6`；`pubspec.yaml` 的 Dart 下限来自编辑器插件 `code_forge` 10.14.0 = Dart 3.13.2，所以**不能低于 Flutter 3.47.2**） | 界面与主程序 |
+| Flutter | **3.50.1**（上游 CI 钉的版本；`pubspec.yaml` 要求 `flutter >=3.50.0`、`sdk >=3.10.0`，低于它 `flutter pub get` 直接失败） | 界面与主程序 |
 | Go | 见 `core/go.mod` | 编译 `core/Clash.Meta` 内核 |
 | Rust / `cargo` / `rustc` | 稳定版即可 | 编译 Rust Helper 与 `plugins/rust_api` |
 | Linux 桌面依赖 | `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev` | Flutter Linux 桌面 |
@@ -20,7 +20,7 @@ FlClash 的构建会自己编译 Go 内核与 Rust Helper，所以除了 Flutter
 # Debian/Ubuntu 例
 sudo apt update
 sudo apt install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-# Flutter 建议用官方 tarball 或 fvm 装到 3.47.x
+# Flutter 建议用官方 tarball 或 fvm 装到 3.50.1
 ```
 
 ---
