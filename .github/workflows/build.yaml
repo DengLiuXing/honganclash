@@ -693,14 +693,10 @@ jobs:
           commit-message: Update from ${{ github.ref_name }}
           target-directory: /tmp/
 
-      # After the packages, so a failed post holds none of them back.
-      - name: Post to Telegram
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: dart tool/publish.dart telegram "$TAG"
+      # fork: there is no Telegram channel here, and upstream's bot only posts to
+      # its own, so the release page is the announcement.
 
-      # Runs last, so a failed cleanup holds back no announcement or package.
+      # Runs last, so a failed cleanup holds back no package.
       - name: Delete superseded prereleases
         shell: bash
         env:
