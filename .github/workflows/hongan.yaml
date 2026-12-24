@@ -52,7 +52,7 @@ jobs:
       # building them is the slowest part of a cold run.
       - name: Skip the native build hooks
         run: |
-          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = false' pubspec.yaml
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.native.build_assets = false' pubspec.yaml
 
       - name: Install dependencies
         run: flutter pub get

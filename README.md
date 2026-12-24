@@ -5,14 +5,14 @@
 
 本仓库是 **FlClash 源码 + 红岸支持补丁**：可以直接 `flutter run -d linux` 起界面，然后像上游一样用订阅、节点、规则、TUN、系统代理。
 
-- 上游：<https://github.com/chen08209/FlClash>（`main` 分支，v0.9.5 快照 `deba70d8`，2026-11-26）
+- 上游：<https://github.com/concord-net/FlClash>（`main` 分支，v0.9.7 快照 `d488ab61`，2026-12-21）
 - 本仓库相对上游的全部代码改动：**11 个文件**（含测试；四个新增文件），行数以
   `git diff --stat upstream/main HEAD -- lib test` 为准
 - 许可：**GPL-3.0**（继承上游，`LICENSE` 原文未改）
 
 ## 版本规则
 
-- 上游 `X.Y.Z` → 本仓库 `X.Y.Z-honganBeta.0.0.N`（例如上游 `0.9.5` → `0.9.5-honganBeta.0.0.5`）。
+- 上游 `X.Y.Z` → 本仓库 `X.Y.Z-honganBeta.0.0.N`（例如上游 `0.9.7` → `0.9.7-honganBeta.0.0.6`）。
   末位 N 是**跨上游版本连续的补丁号**，从 `2` 起（`.0.0.2`、`.0.0.3`、`.0.0.4`、`.0.0.5`…），
   换上游快照不重置，避免同一个号发布两次。
 - `.upstream-version` 记录当前上游版本；`pubspec.yaml` 的 build number 保持 `YYYYMMDDNN`，
@@ -48,7 +48,7 @@
 拦截，节点与内嵌规则照旧。规则源探测与降级提示文案都在 `hongan.dart` 里，视图层只负责弹窗。
 
 `lib/common/preferences.dart` 与上游逐字一致：账号表由 `honganAccounts` 自己读写 `SharedPreferences`。
-红岸联动是 fork 专属能力，不向上游 `chen08209/FlClash` 提交，也不作为向新上游移植的素材。
+红岸联动是 fork 专属能力，不向上游 `concord-net/FlClash` 提交，也不作为向新上游移植的素材。
 
 ### 1.2 说明 / 工具文件（不参与编译）
 
@@ -177,7 +177,7 @@ file profile 不会自动更新；重新登录一次即可刷新节点与用量�
 
 ## 5. 已知限制
 
-1. **上游快照是 v0.9.5（`deba70d8`）**：本仓库的代码改动已重放到该快照上；
+1. **上游快照是 v0.9.7（`d488ab61`）**：本仓库的代码改动已重放到该快照上；
    `flutter pub get`、`flutter analyze --no-fatal-infos` 和红岸相关 `flutter test` 已通过。
 2. **订阅接口不是 YAML 源**：它只认官方 UA 且返回加密数据；节点明文来自 `/user/server/fetch`。
    如果这个接口也不可达，导入会报错；兜底是导入一份已有的完整 YAML，或使用 `tools/hongan_fetch.py`
@@ -190,7 +190,7 @@ file profile 不会自动更新；重新登录一次即可刷新节点与用量�
 
 ## 6. 许可与署名
 
-- 本项目基于 **[FlClash](https://github.com/chen08209/FlClash)**（作者 chen08209 及贡献者），采用 **GPL-3.0**；
+- 本项目基于 **[FlClash](https://github.com/concord-net/FlClash)**（作者 chen08209 及贡献者），采用 **GPL-3.0**；
   `LICENSE` 是上游原文，未做任何修改。
 - 本仓库**新增**的红岸支持代码与文档同样以 **GPL-3.0** 发布；再分发请保留署名与许可。
 - 红岸（HongAn）是其权利人的产品名/商标，本项目与其无隶属或背书关系，仅为互操作性实现。

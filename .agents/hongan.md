@@ -21,9 +21,9 @@
 | `lib/bootstrap.dart` | 启动时 `await honganAccounts.load();` |
 | `lib/common/common.dart` | `export 'hongan.dart';` |
 | `lib/common/constant.dart` | `repository` 指向本仓库（应用内更新检查） |
-| `lib/providers/actions/profiles.dart` | `updateProfile` 把红岸 profile 路由到 `_syncHonganProfile`；`deleteProfile` 清账号；`addHonganProfile`、`_syncHonganProfile`、`_finishProfileUpdate`、`_notifyHonganRule` |
+| `lib/providers/actions/profiles.dart` | `updateProfile` 把红岸 profile 路由到 `_syncHonganProfile`；`updateProfiles` 的过滤条件放行红岸 profile；`deleteProfile` 清账号；`addHonganProfile`、`_syncHonganProfile`、`_finishProfileUpdate`、`_notifyHonganRule` |
 | `lib/views/profiles/add.dart` | 菜单项与 `_toHongan` |
-| `lib/views/profiles/profiles.dart` | 三处判断：放行红岸 profile 刷新、显示用量、显示刷新菜单项 |
+| `lib/views/profiles/profiles.dart` | 两处判断：显示用量、显示刷新菜单项 |
 | `test/widgets/profile_focus_test.dart` | 用量显示用例 |
 
 加新逻辑时先放 `lib/common/hongan.dart`；只有需要 `ref`、provider 或导航时才碰上面这些文件，并保持一跳。
