@@ -40,6 +40,10 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
   bool get isPublished => switch (prerelease) {
     [] => build == 0,
     ['pre', final number] => _numeric.hasMatch(number),
+    // fork: honganclash publishes `vX.Y.Z-honganBeta` and its numbered
+    // prereleases `vX.Y.Z-honganBeta.0.0.N[+M]` instead of upstream's `-pre.N`.
+    ['honganBeta'] => build == 0,
+    ['honganBeta', '0', '0', final number] => _numeric.hasMatch(number),
     _ => false,
   };
 

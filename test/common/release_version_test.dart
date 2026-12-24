@@ -69,6 +69,14 @@ void main() {
       expect(_v('v1.2.0').isPrerelease, isFalse);
     });
 
+    test('publishes the fork channel and its numbered prereleases', () {
+      expect(_v('v0.9.7-honganBeta').isPublished, isTrue);
+      expect(_v('v0.9.7-honganBeta.0.0.5').isPublished, isTrue);
+      expect(_v('v0.9.7-honganBeta.0.0.5+1').isPublished, isTrue);
+      expect(_v('v0.9.7-honganBeta.0.0.x').isPublished, isFalse);
+      expect(_v('v0.9.7-honganBeta+1').isPublished, isFalse);
+    });
+
     test('accepts a version without the v and rejects what is no tag', () {
       expect(_v('1.2.3').compareTo(_v('v1.2.3')), 0);
       expect(ReleaseVersion.tryParse('latest'), isNull);
@@ -109,6 +117,21 @@ void main() {
       ]);
       expect(releaseTagsNewestFirst(['v0.9.5-rs.1', 'v0.9.4']), ['v0.9.4']);
       expect(releaseTagsNewestFirst(['v1.2.0-rs.1']), isEmpty);
+    });
+
+    test('keeps the fork channel tags', () {
+      expect(
+        releaseTagsNewestFirst([
+          'v0.9.7-honganBeta.0.0.5',
+          'v0.9.7-honganBeta.0.0.6',
+          'v0.9.6-honganBeta',
+        ]),
+        [
+          'v0.9.7-honganBeta.0.0.6',
+          'v0.9.7-honganBeta.0.0.5',
+          'v0.9.6-honganBeta',
+        ],
+      );
     });
   });
 
