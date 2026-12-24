@@ -27,6 +27,41 @@ const honganNodeSni = 'down.xlkooiss.com';
 
 const honganInfoPort = 27609;
 
+/// Node table captured from the panel's `/user/server/fetch` (2026-10). Since
+/// 2026-12-24 that endpoint answers `{"data": []}`, so an empty table falls back
+/// to these ports; the node password is still the account uuid.
+const honganTemplatePorts = <(String, int)>[
+  ('香港1 稳定入口', 27611),
+  ('香港2 稳定入口', 27612),
+  ('香港3 稳定入口', 27613),
+  ('台湾1 稳定入口', 27621),
+  ('台湾2 稳定入口', 27622),
+  ('日本1 稳定入口', 27631),
+  ('日本2 稳定入口', 27632),
+  ('日本3 稳定入口', 27633),
+  ('新加坡1 稳定入口', 27641),
+  ('新加坡2 稳定入口', 27642),
+  ('新加坡3 稳定入口', 27643),
+  ('美国1 稳定入口', 27651),
+  ('美国2 稳定入口', 27652),
+  ('韩国1 稳定入口', 27661),
+  ('韩国2 稳定入口', 27662),
+  ('加拿大 稳定入口', 27671),
+  ('泰国 稳定入口', 27678),
+  ('马来西亚 稳定入口', 27679),
+];
+
+List<HonganServer> honganTemplateServers() => [
+  for (final (name, port) in honganTemplatePorts)
+    HonganServer(
+      name: name,
+      host: honganNodeHost,
+      port: port,
+      serverName: honganNodeSni,
+      insecure: false,
+    ),
+];
+
 /// 默认附加规则：公共广告/统计拦截表，客户端不存储规则本体。
 ///
 /// 第一优先是 MetaCubeX 的 `category-ads-all`（与 FlClash 内置的 GEOSITE 数据同源、
@@ -305,29 +340,37 @@ class HonganApi {
   }
 
   /// Panel-maintained plaintext node table; the subscription URL itself now
-  /// returns an encrypted body that a standard Clash client cannot parse.
+  /// returns an encrypted body that a standard Clash client cannot parse. Falls
+  /// back to [honganTemplateServers] when the panel returns no nodes, which it
+  /// started doing on 2026-12-24 (`{"data": []}`).
   Future<List<HonganServer>> servers({required String jwt}) async {
-    final body = await _request('/user/server/fetch', jwt: jwt);
-    final data = body['data'];
-    final raw = data is List ? data : (data is Map ? data['servers'] : null);
-    if (raw is! List) {
-      throw const HonganApiException('面板未返回节点列表');
-    }
-    final servers = <HonganServer>[];
-    for (final item in raw) {
-      if (item is! Map) {
-        continue;
+    try {
+      final body = await _request('/user/server/fetch', jwt: jwt);
+      final data = body['data'];
+      final raw = data is List ? data : (data is Map ? data['servers'] : null);
+      if (raw is List) {
+        final servers = <HonganServer>[];
+        for (final item in raw) {
+          if (item is! Map) {
+            continue;
+          }
+          final json = item.map<String, Object?>(
+            (key, value) => MapEntry('$key', value),
+          );
+          final server = HonganServer.tryParse(json);
+          if (server != null) {
+            servers.add(server);
+          }
+        }
+        servers.sort((a, b) => a.port.compareTo(b.port));
+        if (servers.isNotEmpty) {
+          return servers;
+        }
       }
-      final json = item.map<String, Object?>(
-        (key, value) => MapEntry('$key', value),
-      );
-      final server = HonganServer.tryParse(json);
-      if (server != null) {
-        servers.add(server);
-      }
+    } on HonganApiException {
+      // Panel errors fall through to the template instead of failing the import.
     }
-    servers.sort((a, b) => a.port.compareTo(b.port));
-    return servers;
+    return honganTemplateServers();
   }
 
   /// Some panel versions keep the quota and uuid only on `/user/info`, which

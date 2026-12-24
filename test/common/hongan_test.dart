@@ -65,6 +65,16 @@ void main() {
     });
   });
 
+  test('the template node table covers the panel ports', () {
+    final servers = honganTemplateServers();
+
+    expect(servers, hasLength(honganTemplatePorts.length));
+    expect(servers.map((s) => s.port), isNot(contains(honganInfoPort)));
+    expect(servers.every((s) => s.host == honganNodeHost), isTrue);
+    expect(servers.every((s) => s.serverName == honganNodeSni), isTrue);
+    expect(servers.first.port, 27611);
+  });
+
   test('buildHonganConfig writes nodes, groups and rules', () {
     final config = buildHonganConfig(
       servers: const [
