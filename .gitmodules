@@ -4,5 +4,5 @@
 	branch = main
 [submodule "concord"]
 	path = concord
-	url = https://github.com/concord-net/concord.git
-	branch = main
+	url = https://github.com/DengLiuXing/concord.git
+	branch = fix/rquickjs-0.15
