@@ -217,6 +217,7 @@ under the copy, and the heads show as usual. `site/assets/scene.js` drives all o
 timelines stuttered in Android WebView; the emblem starts on `#spot` in the hero and docks where its CSS box is, and
 `data-part` on the root tells the stylesheet which section the column names.
 
-`.github/workflows/pages.yaml` deploys it after every successful stable tag build and on pushes to `main` that touch the
-site, in the public repository only; its Pages source has to be set to GitHub Actions once. The file names come from the
-release matrix in `build.yaml`, so a renamed artifact needs the same change in `buildsFor` in `site/assets/app.js`.
+The pages workflow deploys it after every successful stable tag build and on pushes to `main` that touch the
+site, in the public repository only; its Pages source has to be set to GitHub Actions once. This fork removes that
+workflow. The file names come from the release matrix in `build.yaml`, so a renamed artifact needs the same change in
+`buildsFor` in `site/assets/app.js`.

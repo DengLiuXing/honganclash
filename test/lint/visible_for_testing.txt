@@ -3,6 +3,7 @@
 lib/common/app_update.dart launchReleasePage
 lib/common/app_update.dart resolveApkInstaller
 lib/common/app_update.dart resolveSelfUpdateAsset
+lib/common/hongan.dart HonganAccounts.debugSet
 lib/common/launch.dart AutoLaunch.entry
 lib/common/launch.dart AutoLaunch.isAutostartEnabled
 lib/common/launch.dart AutoLaunch.setAutostart

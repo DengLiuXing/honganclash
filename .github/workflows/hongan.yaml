@@ -30,7 +30,7 @@ concurrency:
 env:
   # Keep this equal to build.yaml's FLUTTER_VERSION: test/tool/flutter_pin_test.dart
   # only pins the one in build.yaml, so a drift here would go unnoticed.
-  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   hongan:

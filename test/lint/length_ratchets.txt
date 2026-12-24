@@ -8,6 +8,7 @@ file-exempt lib/features/editor/clash_schema.dart
 file-exempt lib/models/clash_config.dart
 file-exempt lib/models/config.dart
 file-exempt lib/ui/icons/app_glyphs.dart
+file-lines lib/common/hongan.dart 880
 file-lines lib/models/common.dart 1057
 file-lines lib/providers/database.dart 1109
 file-lines lib/views/dashboard/widgets/connections_table.dart 902
@@ -92,6 +93,7 @@ file-lines test/widgets/route_motion_hold_test.dart 646
 file-lines test/widgets/snap_sheet_test.dart 1098
 file-lines test/widgets/uncovered_views_test.dart 1132
 file-lines test/widgets/update_dialog_test.dart 974
+fn-lines lib/common/hongan.dart::buildHonganConfig 126
 fn-lines lib/database/database.dart::Database._migrateToCustomProfiles 133
 fn-lines lib/features/connection/mitm_exchange_detail.dart::_MitmExchangeDetail._buildOverview 125
 fn-lines lib/features/connection/tracker_timeline.dart::trackerTimelineEvents 158
