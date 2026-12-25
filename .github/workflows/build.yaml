@@ -458,8 +458,9 @@ jobs:
           - platform: linux
             os: ubuntu-22.04
             arch: amd64
+          # fork: macos-latest is macOS 26 arm64; the Intel image keeps the amd64 runner out of the arm64 queue.
           - platform: macos
-            os: macos-latest
+            os: macos-26-intel
             arch: amd64
           - platform: macos
             os: macos-latest
